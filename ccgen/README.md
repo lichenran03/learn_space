@@ -20,6 +20,7 @@ ccgen tensorflow --keep  # 生成后不恢复补丁（调试用）
 | folly / grpc | 同上，构建目录为 `_build/` |
 | arrow | 源码在 `cpp/`，构建目录 `cpp/build/`；首次建议加选项如 `-DARROW_COMPUTE=ON -DARROW_PARQUET=ON`，见下"首次生成" |
 | velox | 顶层 CMakeLists.txt，构建目录 `build/`；依赖较多，见下 |
+| llvm-project | monorepo，源目录为 `llvm/`，构建目录 `build/`；仅 configure 即产出 cc.json；默认只含 LLVM core，想覆盖 clang 等子项目手动加 `-DLLVM_ENABLE_PROJECTS="clang"` 重跑（configure 较慢） |
 | pytorch | 顶层 CMakeLists.txt（主要面向 FB 内部源码树），见下 |
 | jemalloc | `ccgen/jemalloc/gen_compile_commands.py`，不跑 configure/make 直接仿写 autotools 的模板替换生成 |
 | tensorflow | hedron [bazel-compile-commands-extractor] + 本目录补丁，详见下 |
@@ -42,9 +43,22 @@ hedron extractor 是 bazel target，其定义必须出现在仓库的 `BUILD` / 
 ## 首次生成（未跑过 configure 的项目）
 
 - **arrow**：`cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` 可直接生成；想覆盖更多模块加 `-DARROW_COMPUTE=ON -DARROW_PARQUET=ON -DARROW_DATASET=ON` 等（仅 configure 即可产出 cc.json，不必完整编译）
-- **velox**：依赖（fmt/folly/glog 等）需先就位，官方推荐 `scripts/setup-<os>.sh` 安装；configure 失败时先按官方 README 准备环境
+- **velox**：PARQUET 默认开启，需系统安装 folly/fizz/wangle/mvfst/fbthrift。首次执行（macOS）：
+
+  ```bash
+  cd velox && OPENSSL_ROOT_DIR=/opt/homebrew/opt/openssl@3 \
+    LDFLAGS="-L/opt/homebrew/opt/jemalloc/lib -ljemalloc" \
+    PROMPT_ALWAYS_RESPOND=n ./scripts/setup-macos.sh \
+    install_folly install_fizz install_wangle install_mvfst install_fbthrift
+  ```
+
+  - `openssl@3`：brew 默认 OpenSSL 4.x 的 const 化 API 会让 folly 锁定版本编译失败
+  - `LDFLAGS`：folly 静态库引用 `_xallocx`，需显式链 brew jemalloc
+  - 失败重跑前删掉 `deps-download/<库>/_build`，否则脚本对已存在构建目录会跳过（PROMPT_ALWAYS_RESPOND=n 时静默假成功）
+  - 依赖装到 `deps-install/`（已被上游 gitignore）；ccgen 自动探测该目录并注入 `INSTALL_PREFIX`
 - **pytorch**：开源构建流程是 `python setup.py build`；顶层 CMakeLists.txt 单独 configure 可能缺依赖，失败时可先跑一次 `python setup.py build` 让 `build/` 目录就绪后再用 ccgen 刷新
-- **codon / matxscript**：依赖子模块先 `git submodule update --init`
+- **codon**：ccgen 自动处理两处前置——`CODON_SYSTEM_LIBRARIES` 探测 brew gcc 的 libgfortran 目录；`ccgen/codon/omp-stub.cmake` 通过 `CMAKE_PROJECT_INCLUDE` 注入 omp target（codon 官方依赖 exaloop 定制 LLVM 的 OpenMP 导出，brew llvm 没有；仅生成 cc.json 时无需下载定制 LLVM）。前置：`brew install gcc`（已有 llvm）。若以后要真正编译 codon，仍需下载 exaloop 定制 LLVM（见其 CI 脚本）
+- **matxscript**：依赖子模块先 `git submodule update --init`
 
 ## 新机器一键恢复
 

@@ -42,7 +42,22 @@ import re
 import subprocess
 import sys
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+def _detect_root():
+    # 依次探测: 环境变量 > 脚本所在目录(脚本放回仓库时) > 当前目录 > ccgen 布局推导
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.environ.get("JEMALLOC_ROOT"),
+        here,
+        os.getcwd(),
+        os.path.join(os.path.dirname(os.path.dirname(here)), "jemalloc"),
+    ]
+    for c in candidates:
+        if c and os.path.isdir(os.path.join(c, "include", "jemalloc")):
+            return os.path.abspath(c)
+    sys.exit("找不到 jemalloc 源码根(需含 include/jemalloc): "
+             "设置 JEMALLOC_ROOT、或从 jemalloc 仓库根目录运行")
+
+ROOT = _detect_root()
 
 # ---------------------------------------------------------------------------
 # Version (configure reads objroot/VERSION, which is produced from

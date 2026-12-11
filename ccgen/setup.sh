@@ -21,6 +21,7 @@ REPOS=(
   "taskflow|https://github.com/taskflow/taskflow.git|learn"
   "tensorflow|https://github.com/tensorflow/tensorflow.git|master"
   "velox|https://github.com/facebookincubator/velox.git|main"
+  "llvm-project|https://github.com/llvm/llvm-project.git|main"
   "mytool||main"
 )
 

@@ -14,6 +14,7 @@
 /taskflow/
 /tensorflow/
 /velox/
+/llvm-project/
 
 # 本工具内部目录
 /.myflicker/

@@ -13,8 +13,9 @@ learn_space/
 ├── docker-compose.yml  # Flink 集群（jobmanager + taskmanager + sql-client）
 ├── .clangd             # 根目录 clangd 配置（按项目 PathMatch 隔离）
 └── arrow/ brpc/ codon/ flatbuffers/ folly/ grpc/ jemalloc/
-    matxscript/ muduo/ pytorch/ taskflow/ tensorflow/ velox/ mytool/
-    ↑ 14 个独立 git 仓库，不在本仓库 git 里，由 setup.sh 恢复
+    matxscript/ muduo/ pytorch/ taskflow/ tensorflow/ velox/
+    llvm-project/ mytool/
+    ↑ 15 个独立 git 仓库，不在本仓库 git 里，由 setup.sh 恢复
 ```
 
 ## 新机器恢复

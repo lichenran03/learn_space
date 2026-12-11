@@ -19,6 +19,7 @@ CMAKE_PROJECTS=(
   "arrow|cpp|cpp/build"
   "velox|.|build"
   "pytorch|.|build"
+  "llvm-project|llvm|build"
 )
 
 usage() {
@@ -67,13 +68,46 @@ gen_cmake() {
     echo "找不到仓库: $repo" >&2
     exit 1
   fi
+  local extra_env=""
+  local extra_args=()
+  if [ "$name" = "codon" ]; then
+    local sysdir=""
+    for d in /opt/homebrew/opt/gcc/lib/gcc/current /usr/local/opt/gcc/lib/gcc/current; do
+      if [ -f "$d/libgfortran.5.dylib" ]; then sysdir="$d"; break; fi
+    done
+    if [ -n "$sysdir" ]; then
+      extra_env="CODON_SYSTEM_LIBRARIES=$sysdir"
+    else
+      echo "  注意: 未找到 libgfortran(先 brew install gcc)，codon configure 可能失败" >&2
+    fi
+    extra_args+=("-DCMAKE_PROJECT_INCLUDE=$CCGEN_DIR/codon/omp-stub.cmake")
+  fi
+  if [ "$name" = "velox" ]; then
+    local velox_prefix="$repo/deps-install"
+    if [ -d "$velox_prefix" ]; then
+      extra_env="INSTALL_PREFIX=$velox_prefix"
+    else
+      echo "  注意: 未找到 $velox_prefix(先跑 ./scripts/setup-macos.sh install_folly install_fizz install_wangle install_fbthrift)" >&2
+    fi
+  fi
   if [ $DRY_RUN = 1 ]; then
-    echo "[dry-run] cmake -S $name/$src -B $name/$build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+    [ -n "$extra_env" ] && echo "[dry-run] export $extra_env"
+    echo "[dry-run] cmake -S $name/$src -B $name/$build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON ${extra_args[@]+"${extra_args[*]}"}"
     echo "[dry-run] ln -sfn $name/$build/compile_commands.json $name/compile_commands.json"
     return
   fi
-  cmake -S "$repo/$src" -B "$repo/$build" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+  if [ -n "$extra_env" ]; then
+    export "$extra_env"
+    echo "  (${extra_env})"
+  fi
+  cmake -S "$repo/$src" -B "$repo/$build" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON ${extra_args[@]+"${extra_args[@]}"}
   ln -sfn "$build/compile_commands.json" "$repo/compile_commands.json"
+  if git -C "$repo" ls-files --error-unmatch compile_commands.json >/dev/null 2>&1; then
+    git -C "$repo" update-index --skip-worktree compile_commands.json
+  elif ! git -C "$repo" check-ignore -q compile_commands.json 2>/dev/null; then
+    grep -qx "compile_commands.json" "$repo/.git/info/exclude" 2>/dev/null \
+      || echo "compile_commands.json" >> "$repo/.git/info/exclude"
+  fi
   echo "✓ $name: $repo/compile_commands.json -> $build/compile_commands.json"
 }
 
