@@ -46,6 +46,19 @@ hedron extractor 是 bazel target，其定义必须出现在仓库的 `BUILD` / 
 - **pytorch**：开源构建流程是 `python setup.py build`；顶层 CMakeLists.txt 单独 configure 可能缺依赖，失败时可先跑一次 `python setup.py build` 让 `build/` 目录就绪后再用 ccgen 刷新
 - **codon / matxscript**：依赖子模块先 `git submodule update --init`
 
+## 新机器一键恢复
+
+learn_space 只包含 ccgen 工具和配置，子仓库目录本身不在 git 里。换机器时：
+
+```bash
+git clone git@github.com:lichenran03/learn_space.git
+cd learn_space
+./ccgen/setup.sh          # clone 全部子仓库（从你的 fork）+ 配 upstream + 切回对应分支
+./ccgen/setup.sh arrow    # 也可以只补装某个仓库，已存在的自动跳过
+```
+
+子仓库全部从 fork 克隆（需先配好 GitHub SSH key），官方仓库地址自动配成 `upstream`。大仓库（pytorch/tensorflow/velox）克隆较慢，想浅克隆可临时给脚本里的 git clone 加 `--depth 1`。
+
 ## git remote 约定（各子仓库）
 
 - `origin` → 自己的 fork（lichenran03/<repo>）
