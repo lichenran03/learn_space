@@ -1,0 +1,67 @@
+diff --git a/BUILD b/BUILD
+index 846f9a2ed4f..4f029a40e9d 100644
+--- a/BUILD
++++ b/BUILD
+@@ -20,3 +20,23 @@ exports_files(glob(["requirements*"]) + [
+     "AUTHORS",
+     "LICENSE",
+ ])
++
++# --- Added for clangd code navigation (reading TF source) ---
++# Refresh with: bazel run //:refresh_compile_commands
++load("@hedron_compile_commands//:refresh_compile_commands.bzl", "refresh_compile_commands")
++
++refresh_compile_commands(
++    name = "refresh_compile_commands",
++
++    # Core C++ runtime + the C++ (//tensorflow/cc) client API.
++    # The extractor walks all transitive C++ deps, so framework/ lib/ etc.
++    # included here come along for free. Add more targets (e.g. kernels)
++    # as needed and re-run.
++    targets = {
++        "//tensorflow/core/common_runtime:core_cpu": "",
++        "//tensorflow/cc:ops": "",
++        "//tensorflow/cc:scope": "",
++        "//tensorflow/cc:client_session": "",
++        "//tensorflow/cc:gradients": "",
++    },
++)
+diff --git a/WORKSPACE b/WORKSPACE
+index f36369929ba..3d7d496774e 100644
+--- a/WORKSPACE
++++ b/WORKSPACE
+@@ -19,6 +19,34 @@ workspace(name = "org_tensorflow")
+ 
+ # buildifier: disable=load-on-top
+ 
++# --- Added for clangd code navigation (reading TF source) ---
++# Hedron's Compile Commands Extractor for Bazel
++# https://github.com/hedronvision/bazel-compile-commands-extractor
++load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
++
++http_archive(
++    name = "hedron_compile_commands",
++    url = "https://github.com/hedronvision/bazel-compile-commands-extractor/archive/0e990032f3c5a866e72615cf67e5ce22186dcb97.tar.gz",
++    strip_prefix = "bazel-compile-commands-extractor-0e990032f3c5a866e72615cf67e5ce22186dcb97",
++)
++
++load("@hedron_compile_commands//:workspace_setup.bzl", "hedron_compile_commands_setup")
++
++hedron_compile_commands_setup()
++
++load("@hedron_compile_commands//:workspace_setup_transitive.bzl", "hedron_compile_commands_setup_transitive")
++
++hedron_compile_commands_setup_transitive()
++
++load("@hedron_compile_commands//:workspace_setup_transitive_transitive.bzl", "hedron_compile_commands_setup_transitive_transitive")
++
++hedron_compile_commands_setup_transitive_transitive()
++
++load("@hedron_compile_commands//:workspace_setup_transitive_transitive_transitive.bzl", "hedron_compile_commands_setup_transitive_transitive_transitive")
++
++hedron_compile_commands_setup_transitive_transitive_transitive()
++# --- End Hedron's Compile Commands Extractor setup ---
++
+ load("//third_party:repo.bzl", "tf_http_archive", "tf_mirror_urls")
+ 
+ tf_http_archive(

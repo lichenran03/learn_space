@@ -1,0 +1,10 @@
+# clangd 从被打开的源文件逐级向上查找配置，learn 下所有子仓库的文件都会命中本文件。
+# 各项目的定制按 If/PathMatch 隔离，互不影响。
+
+# tensorflow: bazel 只在编译动作真正执行时才物化 protobuf 头文件库的
+# `_virtual_includes` 符号链接树，hedron 基于 aquery 的提取拿不到它，
+# 手动补上源码树（头文件内容一致）。
+If:
+  PathMatch: .*/tensorflow/.*
+CompileFlags:
+  Add: [-Iexternal/com_google_protobuf/src]

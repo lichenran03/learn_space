@@ -1,0 +1,19 @@
+# 子仓库均为独立 git 仓库，整体忽略，防止被 add 成 gitlink 空壳。
+# 全部锚定到 learn 根目录（前导 /），避免连带屏蔽 ccgen/jemalloc/ 等子目录
+/arrow/
+/brpc/
+/codon/
+/flatbuffers/
+/folly/
+/grpc/
+/jemalloc/
+/matxscript/
+/muduo/
+/mytool/
+/pytorch/
+/taskflow/
+/tensorflow/
+/velox/
+
+# 本工具内部目录
+/.myflicker/

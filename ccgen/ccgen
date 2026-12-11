@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CCGEN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LEARN_DIR="$(dirname "$CCGEN_DIR")"
+
+DRY_RUN=0
+KEEP_PATCH=0
+
+CMAKE_PROJECTS=(
+  "brpc|.|build"
+  "muduo|.|build"
+  "taskflow|.|build"
+  "folly|.|_build"
+  "grpc|.|_build"
+  "flatbuffers|.|build"
+  "codon|.|build"
+  "matxscript|.|build"
+  "arrow|cpp|cpp/build"
+  "velox|.|build"
+  "pytorch|.|build"
+)
+
+usage() {
+  cat <<'EOF'
+ccgen - 为 learn 下各仓库生成 clangd 用的 compile_commands.json
+
+用法:
+  ccgen                    列出全部项目及 compile_commands.json 现状
+  ccgen <project>          生成/刷新指定项目
+  ccgen <project> -n       dry-run, 只打印将执行的命令
+  ccgen tensorflow --keep  生成后不恢复 BUILD/WORKSPACE(默认自动恢复)
+
+项目:
+  cmake 系:    brpc muduo taskflow folly grpc flatbuffers codon
+              matxscript arrow velox pytorch
+  自写脚本:    jemalloc
+  bazel+补丁:  tensorflow
+
+详见同目录 README.md
+EOF
+}
+
+list_projects() {
+  printf '%-13s %-10s %s\n' "项目" "构建目录" "compile_commands.json 现状"
+  for entry in "${CMAKE_PROJECTS[@]}"; do
+    IFS='|' read -r name src build <<<"$entry"
+    repo="$LEARN_DIR/$name"
+    cc="$repo/compile_commands.json"
+    if [ -L "$cc" ]; then
+      state="symlink -> $(readlink "$cc")"
+    elif [ -f "$cc" ]; then
+      state="普通文件 $(du -h "$cc" | cut -f1) (建议重跑后改用 symlink)"
+    else
+      state="未生成"
+    fi
+    printf '%-13s %-10s %s\n' "$name" "$build" "$state"
+  done
+  printf '%-13s %-10s %s\n' "jemalloc" "-" "自写脚本"
+  printf '%-13s %-10s %s\n' "tensorflow" "-" "hedron extractor + 临时补丁"
+}
+
+gen_cmake() {
+  local name=$1 src=$2 build=$3
+  local repo="$LEARN_DIR/$name"
+  if [ ! -d "$repo" ]; then
+    echo "找不到仓库: $repo" >&2
+    exit 1
+  fi
+  if [ $DRY_RUN = 1 ]; then
+    echo "[dry-run] cmake -S $name/$src -B $name/$build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+    echo "[dry-run] ln -sfn $name/$build/compile_commands.json $name/compile_commands.json"
+    return
+  fi
+  cmake -S "$repo/$src" -B "$repo/$build" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+  ln -sfn "$build/compile_commands.json" "$repo/compile_commands.json"
+  echo "✓ $name: $repo/compile_commands.json -> $build/compile_commands.json"
+}
+
+gen_jemalloc() {
+  if [ $DRY_RUN = 1 ]; then
+    echo "[dry-run] cd jemalloc && python3 ccgen/jemalloc/gen_compile_commands.py"
+    return
+  fi
+  (cd "$LEARN_DIR/jemalloc" && python3 "$CCGEN_DIR/jemalloc/gen_compile_commands.py")
+  echo "✓ jemalloc: $LEARN_DIR/jemalloc/compile_commands.json"
+}
+
+gen_tensorflow() {
+  local repo="$LEARN_DIR/tensorflow"
+  local patch="$CCGEN_DIR/tensorflow/BUILD_WORKSPACE.patch"
+  if [ $DRY_RUN = 1 ]; then
+    echo "[dry-run] cd tensorflow"
+    echo "[dry-run] git apply ccgen/tensorflow/BUILD_WORKSPACE.patch"
+    echo "[dry-run] bazel build //:refresh_compile_commands"
+    echo "[dry-run] BUILD_WORKSPACE_DIRECTORY=\$PWD PYTHONPATH=\$PWD/bazel-bin python3 ccgen/tensorflow/run_refresh.py"
+    echo "[dry-run] git checkout -- BUILD WORKSPACE"
+    return
+  fi
+  cd "$repo"
+  if ! git diff --quiet BUILD WORKSPACE; then
+    echo "中止: tensorflow 的 BUILD/WORKSPACE 有本地改动，请先 stash 或 commit 后再运行。" >&2
+    exit 1
+  fi
+  git apply "$patch"
+  restore_patch() { git checkout -- BUILD WORKSPACE; }
+  trap restore_patch EXIT
+  bazel build //:refresh_compile_commands
+  BUILD_WORKSPACE_DIRECTORY="$repo" PYTHONPATH="$repo/bazel-bin" \
+    python3 "$CCGEN_DIR/tensorflow/run_refresh.py"
+  if [ $KEEP_PATCH = 0 ]; then
+    restore_patch
+    trap - EXIT
+    echo "✓ tensorflow: $repo/compile_commands.json (BUILD/WORKSPACE 已恢复)"
+  else
+    trap - EXIT
+    echo "✓ tensorflow: $repo/compile_commands.json (补丁保留中, 恢复命令: git checkout -- BUILD WORKSPACE)"
+  fi
+}
+
+main() {
+  if [ $# -eq 0 ]; then
+    list_projects
+    return
+  fi
+  local project=$1
+  shift
+  for arg in "$@"; do
+    case "$arg" in
+      -n|--dry-run) DRY_RUN=1 ;;
+      --keep) KEEP_PATCH=1 ;;
+      *) echo "未知参数: $arg" >&2; usage; exit 1 ;;
+    esac
+  done
+  case "$project" in
+    -h|--help) usage ;;
+    jemalloc) gen_jemalloc ;;
+    tensorflow) gen_tensorflow ;;
+    *)
+      local found=0
+      for entry in "${CMAKE_PROJECTS[@]}"; do
+        IFS='|' read -r name src build <<<"$entry"
+        if [ "$name" = "$project" ]; then
+          gen_cmake "$name" "$src" "$build"
+          found=1
+          break
+        fi
+      done
+      if [ "$found" = 0 ]; then
+        echo "未知项目: $project（不带参数运行可查看列表）" >&2
+        exit 1
+      fi
+      ;;
+  esac
+}
+
+main "$@"
