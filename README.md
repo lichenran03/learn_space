@@ -14,8 +14,9 @@ learn_space/
 ├── .clangd             # 根目录 clangd 配置（按项目 PathMatch 隔离）
 └── arrow/ brpc/ codon/ flatbuffers/ folly/ grpc/ jemalloc/
     matxscript/ muduo/ pytorch/ taskflow/ tensorflow/ velox/
-    llvm-project/ mytool/
-    ↑ 15 个独立 git 仓库，不在本仓库 git 里，由 setup.sh 恢复
+    llvm-project/ mytool/ d2l-tensorflow/
+    ↑ 17 个独立 git 仓库，不在本仓库 git 里，由 setup.sh 恢复
+    （d2l-tensorflow 为个人学习项目，非 fork；根目录 .venv 是指向其 .venv 的符号链接）
 ```
 
 ## 新机器恢复

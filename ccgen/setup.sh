@@ -23,6 +23,7 @@ REPOS=(
   "velox|https://github.com/facebookincubator/velox.git|main"
   "llvm-project|https://github.com/llvm/llvm-project.git|main"
   "mytool||main"
+  "d2l-tensorflow||main"
 )
 
 usage() {
