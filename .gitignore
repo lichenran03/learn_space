@@ -15,6 +15,9 @@
 /tensorflow/
 /velox/
 /llvm-project/
+/d2l-tensorflow/
 
 # 本工具内部目录
 /.myflicker/
+# .venv 是指向 d2l-tensorflow/.venv 的符号链接，不能带尾斜杠（只匹配目录）
+/.venv
