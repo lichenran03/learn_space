@@ -15,6 +15,8 @@
 /tensorflow/
 /velox/
 /llvm-project/
+/leveldb/
+/rocksdb/
 /d2l-tensorflow/
 
 # 本工具内部目录

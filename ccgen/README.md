@@ -21,6 +21,8 @@ ccgen tensorflow --keep  # 生成后不恢复补丁（调试用）
 | arrow | 源码在 `cpp/`，构建目录 `cpp/build/`；首次建议加选项如 `-DARROW_COMPUTE=ON -DARROW_PARQUET=ON`，见下"首次生成" |
 | velox | 顶层 CMakeLists.txt，构建目录 `build/`；依赖较多，见下 |
 | llvm-project | monorepo，源目录为 `llvm/`，构建目录 `build/`；仅 configure 即产出 cc.json；默认只含 LLVM core，想覆盖 clang 等子项目手动加 `-DLLVM_ENABLE_PROJECTS="clang"` 重跑（configure 较慢） |
+| leveldb | 顶层 CMakeLists.txt，构建目录 `build/`；默认选项即含 tests/benchmarks，ccgen 检测到 `third_party/` 子模块未初始化时自动 `git submodule update --init`（首次需联网拉 googletest/benchmark） |
+| rocksdb | 顶层 CMakeLists.txt，构建目录 `build/`；默认选项即可 configure（约 1000 条命令，含全部测试、tools、db_stress），压缩库（snappy/zstd/lz4/zlib）保持默认关闭，相关 `#if` 分支在 clangd 中为未启用状态 |
 | pytorch | 顶层 CMakeLists.txt（主要面向 FB 内部源码树），见下 |
 | jemalloc | `ccgen/jemalloc/gen_compile_commands.py`，不跑 configure/make 直接仿写 autotools 的模板替换生成 |
 | tensorflow | hedron [bazel-compile-commands-extractor] + 本目录补丁，详见下 |

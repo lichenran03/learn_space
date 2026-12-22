@@ -22,6 +22,8 @@ REPOS=(
   "tensorflow|https://github.com/tensorflow/tensorflow.git|master"
   "velox|https://github.com/facebookincubator/velox.git|main"
   "llvm-project|https://github.com/llvm/llvm-project.git|main"
+  "leveldb|https://github.com/google/leveldb.git|main"
+  "rocksdb|https://github.com/facebook/rocksdb.git|main"
   "mytool||main"
   "d2l-tensorflow||main"
 )

@@ -20,6 +20,8 @@ CMAKE_PROJECTS=(
   "velox|.|build"
   "pytorch|.|build"
   "llvm-project|llvm|build"
+  "leveldb|.|build"
+  "rocksdb|.|build"
 )
 
 usage() {
@@ -34,7 +36,8 @@ ccgen - 为 learn 下各仓库生成 clangd 用的 compile_commands.json
 
 项目:
   cmake 系:    brpc muduo taskflow folly grpc flatbuffers codon
-              matxscript arrow velox pytorch
+              matxscript arrow velox pytorch leveldb rocksdb
+              (leveldb 自动初始化 third_party 子模块以生成 tests/benchmarks)
   自写脚本:    jemalloc
   bazel+补丁:  tensorflow
 
@@ -70,6 +73,19 @@ gen_cmake() {
   fi
   local extra_env=""
   local extra_args=()
+  if [ "$name" = "leveldb" ]; then
+    # leveldb 默认构建 tests/benchmarks，依赖 third_party 下的 googletest/benchmark 子模块；
+    # 未初始化时 add_subdirectory 会让 configure 失败，这里自动补上（不改动仓库内容）。
+    local sub_status=""
+    sub_status="$(git -C "$repo" submodule status 2>/dev/null || true)"
+    if grep -q '^-' <<<"$sub_status"; then
+      if [ $DRY_RUN = 1 ]; then
+        echo "[dry-run] git -C $name submodule update --init"
+      else
+        git -C "$repo" submodule update --init
+      fi
+    fi
+  fi
   if [ "$name" = "codon" ]; then
     local sysdir=""
     for d in /opt/homebrew/opt/gcc/lib/gcc/current /usr/local/opt/gcc/lib/gcc/current; do
