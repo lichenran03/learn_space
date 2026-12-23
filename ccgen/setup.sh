@@ -8,10 +8,8 @@ FORK_BASE="git@github.com:lichenran03"
 
 # name|upstream(官方仓库) URL|分支   upstream 为空 = 纯个人仓库
 REPOS=(
-  "arrow|https://github.com/apache/arrow.git|main"
   "brpc|https://github.com/apache/brpc.git|learn"
   "codon|https://github.com/exaloop/codon.git|develop"
-  "flatbuffers|https://github.com/google/flatbuffers.git|master"
   "folly|https://github.com/facebook/folly.git|learn"
   "grpc|https://github.com/grpc/grpc.git|learn"
   "jemalloc|https://github.com/jemalloc/jemalloc.git|dev"
@@ -34,7 +32,7 @@ setup.sh - 在新机器上恢复 learn 下全部子仓库
 
 用法:
   setup.sh            clone 全部子仓库（从你的 fork），配 upstream，切回对应分支
-  setup.sh <repo>     只安装/补装指定仓库，如 ./setup.sh arrow
+  setup.sh <repo>     只安装/补装指定仓库，如 ./setup.sh brpc
                       已存在的仓库自动跳过（幂等，可反复运行）
 
 前置: 配好 GitHub SSH key（fork 走 SSH 克隆）。

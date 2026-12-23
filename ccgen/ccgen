@@ -13,10 +13,8 @@ CMAKE_PROJECTS=(
   "taskflow|.|build"
   "folly|.|_build"
   "grpc|.|_build"
-  "flatbuffers|.|build"
   "codon|.|build"
   "matxscript|.|build"
-  "arrow|cpp|cpp/build"
   "velox|.|build"
   "pytorch|.|build"
   "llvm-project|llvm|build"
@@ -35,8 +33,8 @@ ccgen - 为 learn 下各仓库生成 clangd 用的 compile_commands.json
   ccgen tensorflow --keep  生成后不恢复 BUILD/WORKSPACE(默认自动恢复)
 
 项目:
-  cmake 系:    brpc muduo taskflow folly grpc flatbuffers codon
-              matxscript arrow velox pytorch leveldb rocksdb
+  cmake 系:    brpc muduo taskflow folly grpc codon
+              matxscript velox pytorch leveldb rocksdb
               (leveldb 自动初始化 third_party 子模块以生成 tests/benchmarks)
   自写脚本:    jemalloc
   bazel+补丁:  tensorflow

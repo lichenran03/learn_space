@@ -12,10 +12,10 @@ learn_space/
 ├── learn/              # 个人学习脚本（learn_matx.py、learn_tensorflow.py）
 ├── docker-compose.yml  # Flink 集群（jobmanager + taskmanager + sql-client）
 ├── .clangd             # 根目录 clangd 配置（按项目 PathMatch 隔离）
-└── arrow/ brpc/ codon/ flatbuffers/ folly/ grpc/ jemalloc/
+└── brpc/ codon/ folly/ grpc/ jemalloc/
     matxscript/ muduo/ pytorch/ taskflow/ tensorflow/ velox/
     llvm-project/ leveldb/ rocksdb/ mytool/ d2l-tensorflow/
-    ↑ 19 个独立 git 仓库，不在本仓库 git 里，由 setup.sh 恢复
+    ↑ 16 个独立 git 仓库，不在本仓库 git 里，由 setup.sh 恢复
     （d2l-tensorflow 为个人学习项目，非 fork；根目录 .venv 是指向其 .venv 的符号链接）
 ```
 
@@ -25,7 +25,7 @@ learn_space/
 git clone git@github.com:lichenran03/learn_space.git
 cd learn_space
 ./ccgen/setup.sh        # clone 全部子仓库 + 配 remote + 切回各自分支
-./ccgen/setup.sh arrow  # 也可单独补装某个，已存在的自动跳过
+./ccgen/setup.sh brpc    # 也可单独补装某个，已存在的自动跳过
 ```
 
 前提：配好 GitHub SSH key（子仓库从 fork 克隆）。

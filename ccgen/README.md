@@ -16,9 +16,8 @@ ccgen tensorflow --keep  # 生成后不恢复补丁（调试用）
 
 | 项目 | 方式 |
 |------|------|
-| brpc / muduo / taskflow / flatbuffers / codon / matxscript | `cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`（已有缓存则复用原配置重跑），仓库根放相对 symlink |
+| brpc / muduo / taskflow / codon / matxscript | `cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`（已有缓存则复用原配置重跑），仓库根放相对 symlink |
 | folly / grpc | 同上，构建目录为 `_build/` |
-| arrow | 源码在 `cpp/`，构建目录 `cpp/build/`；首次建议加选项如 `-DARROW_COMPUTE=ON -DARROW_PARQUET=ON`，见下"首次生成" |
 | velox | 顶层 CMakeLists.txt，构建目录 `build/`；依赖较多，见下 |
 | llvm-project | monorepo，源目录为 `llvm/`，构建目录 `build/`；仅 configure 即产出 cc.json；默认只含 LLVM core，想覆盖 clang 等子项目手动加 `-DLLVM_ENABLE_PROJECTS="clang"` 重跑（configure 较慢） |
 | leveldb | 顶层 CMakeLists.txt，构建目录 `build/`；默认选项即含 tests/benchmarks，ccgen 检测到 `third_party/` 子模块未初始化时自动 `git submodule update --init`（首次需联网拉 googletest/benchmark） |
@@ -44,7 +43,6 @@ hedron extractor 是 bazel target，其定义必须出现在仓库的 `BUILD` / 
 
 ## 首次生成（未跑过 configure 的项目）
 
-- **arrow**：`cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` 可直接生成；想覆盖更多模块加 `-DARROW_COMPUTE=ON -DARROW_PARQUET=ON -DARROW_DATASET=ON` 等（仅 configure 即可产出 cc.json，不必完整编译）
 - **velox**：PARQUET 默认开启，需系统安装 folly/fizz/wangle/mvfst/fbthrift。首次执行（macOS）：
 
   ```bash
@@ -70,7 +68,7 @@ learn_space 只包含 ccgen 工具和配置，子仓库目录本身不在 git �
 git clone git@github.com:lichenran03/learn_space.git
 cd learn_space
 ./ccgen/setup.sh          # clone 全部子仓库（从你的 fork）+ 配 upstream + 切回对应分支
-./ccgen/setup.sh arrow    # 也可以只补装某个仓库，已存在的自动跳过
+./ccgen/setup.sh brpc    # 也可以只补装某个仓库，已存在的自动跳过
 ```
 
 子仓库全部从 fork 克隆（需先配好 GitHub SSH key），官方仓库地址自动配成 `upstream`。大仓库（pytorch/tensorflow/velox）克隆较慢，想浅克隆可临时给脚本里的 git clone 加 `--depth 1`。
